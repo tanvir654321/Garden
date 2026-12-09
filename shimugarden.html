@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A Little World for Shimu</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #040711;
+      color: #f8fafc;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Welcome Screen */
+    #welcome-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, rgba(6, 11, 25, 0.58) 0%, rgba(3, 6, 15, 0.86) 100%);
+      backdrop-filter: blur(4px);
+      transition: opacity 1.1s ease, visibility 1.1s ease;
+    }
+
+    #welcome-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .welcome-card {
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      padding: 42px 32px;
+      border-radius: 26px;
+      background: rgba(12, 19, 38, 0.65);
+      border: 1px solid rgba(255, 226, 168, 0.22);
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(255, 210, 130, 0.05);
+    }
+
+    .eyebrow {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+      color: #fcd34d;
+      margin-bottom: 14px;
+    }
+
+    .welcome-title {
+      font-size: clamp(2.3rem, 6vw, 3.5rem);
+      font-weight: 600;
+      color: #fffbeb;
+      text-shadow: 0 4px 28px rgba(253, 224, 71, 0.25);
+      margin-bottom: 14px;
+    }
+
+    .welcome-invite {
+      font-size: clamp(1.15rem, 3vw, 1.45rem);
+      font-style: italic;
+      color: #fde68a;
+      margin-bottom: 14px;
+    }
+
+    .welcome-sub {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.98rem;
+      line-height: 1.7;
+      color: #cbd5e1;
+      margin-bottom: 30px;
+    }
+
+    .begin-btn {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 1.4px;
+      color: #1e1b08;
+      background: linear-gradient(135deg, #fde68a, #f59e0b);
+      border: none;
+      border-radius: 999px;
+      padding: 15px 34px;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.35);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .begin-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 36px rgba(245, 158, 11, 0.5);
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    #hud.active {
+      opacity: 1;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.85rem;
+      color: #f8fafc;
+      background: rgba(10, 16, 32, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      padding: 9px 16px;
+      border-radius: 999px;
+    }
+
+    .pill span {
+      color: #fcd34d;
+      font-weight: 600;
+    }
+
+    .controls-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.82rem;
+      color: rgba(226, 232, 240, 0.82);
+      background: rgba(10, 16, 32, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 8px 16px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Interaction Prompt */
+    #interact-prompt {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #interact-prompt.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .prompt-btn {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #fffbeb;
+      background: rgba(24, 34, 62, 0.88);
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+      padding: 11px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Mobile Joystick & Action Button */
+    #mobile-controls {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+    }
+
+    @media (hover: none) and (pointer: coarse), (max-width: 768px) {
+      #mobile-controls.active {
+        display: block;
+      }
+      .controls-hint {
+        display: none;
+      }
+    }
+
+    #joystick-zone {
+      position: absolute;
+      bottom: 26px;
+      left: 26px;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      margin-top: -24px;
+      margin-left: -24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fde68a, #d97706);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    #mobile-read-btn {
+      position: absolute;
+      bottom: 42px;
+      right: 28px;
+      padding: 15px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 224, 71, 0.6);
+      background: rgba(24, 34, 62, 0.85);
+      color: #fde68a;
+      font-family: 'Segoe UI', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      pointer-events: auto;
+      opacity: 0.45;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #mobile-read-btn.ready {
+      opacity: 1;
+      transform: scale(1.05);
+      box-shadow: 0 0 22px rgba(253, 224, 71, 0.35);
+    }
+
+    /* Paper Reading Modal */
+    #paper-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(3, 6, 15, 0.58);
+      backdrop-filter: blur(5px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #paper-modal.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .paper-sheet {
+      max-width: 560px;
+      width: 100%;
+      max-height: 84vh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, #fbf3df 0%, #f3e4c3 100%);
+      color: #2c1e12;
+      border-radius: 14px;
+      padding: 34px 30px;
+      box-shadow: 0 25px 75px rgba(0, 0, 0, 0.75), inset 0 0 40px rgba(161, 116, 54, 0.18);
+      border: 1px solid rgba(139, 98, 42, 0.35);
+      transform: translateY(18px) scale(0.97);
+      transition: transform 0.35s ease;
+    }
+
+    #paper-modal.open .paper-sheet {
+      transform: translateY(0) scale(1);
+    }
+
+    .paper-tag {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #8b5a2b;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(139, 90, 43, 0.2);
+      padding-bottom: 8px;
+    }
+
+    .paper-body {
+      font-size: 1.06rem;
+      line-height: 1.82;
+      white-space: pre-line;
+      margin-bottom: 26px;
+    }
+
+    .paper-close-btn {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 11px 26px;
+      border-radius: 999px;
+      border: none;
+      background: #2c1e12;
+      color: #fbf3df;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .paper-close-btn:hover {
+      background: #46301e;
+      transform: translateY(-1px);
+    }
+
+    /* Proposal Modal */
+    #proposal-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 7, 18, 0.68);
+      backdrop-filter: blur(7px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #proposal-modal.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .proposal-card {
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      padding: 40px 28px;
+      border-radius: 26px;
+      background: rgba(15, 22, 44, 0.86);
+      border: 1px solid rgba(253, 224, 71, 0.35);
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.8);
+    }
+
+    .proposal-question {
+      font-size: clamp(1.8rem, 5vw, 2.6rem);
+      color: #fffbeb;
+      margin-bottom: 28px;
+      text-shadow: 0 4px 25px rgba(251, 113, 133, 0.35);
+    }
+
+    .proposal-actions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      min-height: 80px;
+    }
+
+    #yes-btn {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 13px 32px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #fb7185, #e11d48);
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(225, 29, 72, 0.45);
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), padding 0.28s ease, font-size 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    #no-btn {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(30, 41, 59, 0.85);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    #no-btn:hover {
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    #celebration-box {
+      display: none;
+      animation: popIn 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .hearts-burst {
+      font-size: 2.4rem;
+      margin-bottom: 14px;
+      letter-spacing: 6px;
+    }
+
+    .celebration-title {
+      font-size: clamp(1.9rem, 5vw, 2.7rem);
+      color: #fda4af;
+      margin-bottom: 12px;
+    }
+
+    .celebration-sub {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 1rem;
+      line-height: 1.7;
+      color: #e2e8f0;
+      margin-bottom: 24px;
+    }
+
+    .keep-exploring-btn {
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 11px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      background: rgba(253, 224, 71, 0.14);
+      color: #fde68a;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Welcome Screen -->
+  <div id="welcome-screen">
+    <div class="welcome-card">
+      <div class="eyebrow">A LITTLE WORLD FOR YOU</div>
+      <h1 class="welcome-title">Hi Shimu!</h1>
+      <p class="welcome-invite">Come, take a little walk with me.</p>
+      <p class="welcome-sub">I've made a little world for you. Let's explore it together.</p>
+      <button id="begin-btn" class="begin-btn">BEGIN OUR JOURNEY →</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="top-bar">
+      <div class="pill">Notes Found: <span id="notes-count">0 / 5</span></div>
+      <div class="pill" id="zone-indicator">Garden Entrance</div>
+    </div>
+    <div class="controls-hint">Move: WASD / Arrow Keys &nbsp;•&nbsp; Read Note: E or Space</div>
+  </div>
+
+  <!-- Desktop / General Prompt -->
+  <div id="interact-prompt">
+    <button id="prompt-action-btn" class="prompt-btn">Press E to read</button>
+  </div>
+
+  <!-- Mobile Controls -->
+  <div id="mobile-controls">
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+    <button id="mobile-read-btn">Read</button>
+  </div>
+
+  <!-- Paper Reading Modal -->
+  <div id="paper-modal" role="dialog" aria-modal="true">
+    <div class="paper-sheet">
+      <div class="paper-tag" id="paper-tag">Note 1 of 5</div>
+      <div class="paper-body" id="paper-body"></div>
+      <button id="close-paper-btn" class="paper-close-btn">Continue Walking</button>
+    </div>
+  </div>
+
+  <!-- Final Proposal Modal -->
+  <div id="proposal-modal" role="dialog" aria-modal="true">
+    <div class="proposal-card">
+      <div id="question-box">
+        <h2 class="proposal-question">Will you marry me?</h2>
+        <div class="proposal-actions">
+          <button id="yes-btn">Yes</button>
+          <button id="no-btn">No</button>
+        </div>
+      </div>
+
+      <div id="celebration-box">
+        <div class="hearts-burst">♥ ♥ ♥</div>
+        <h2 class="celebration-title">Forever Begins Tonight, Shimu</h2>
+        <p class="celebration-sub">
+          Under the moonlit lanterns and the quiet gazebo, thank you for making every ordinary moment feel like magic.
+        </p>
+        <button id="keep-exploring-btn" class="keep-exploring-btn">Stay in the Garden</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // ==========================================
+    // 1. FIVE NOTES DATA
+    // ==========================================
+    const NOTES = [
+      {
+        id: 0,
+        title: "Note 1 of 5 • Beside the Lantern & Flowers",
+        position: new THREE.Vector3(-4.5, 0, 14.5),
+        zoneName: "Flower Garden & Lanterns",
+        text: `My love,
+
+You taught me how beautiful it is to love someone, to care for someone, and to find happiness in the smallest things. You made me realise that love isn't always about grand gestures or perfect words. Sometimes, it's simply about being there, remembering the little things, and making someone feel special.
+
+Before you, I never quite understood how much one person could mean to another. But somehow, you made me understand.
+
+And if there's one thing I want you to know, it's that I'm grateful for every little thing you've taught my heart.`
+      },
+      {
+        id: 1,
+        title: "Note 2 of 5 • On the Wooden Bench",
+        position: new THREE.Vector3(5.2, 0, 5.5),
+        zoneName: "Moonlit Wooden Bench",
+        text: `You know? You have the most beautiful smile, one that suits you perfectly. You would be so proud if you could see that smile through my eyes.`
+      },
+      {
+        id: 2,
+        title: "Note 3 of 5 • Beneath the Great Tree",
+        position: new THREE.Vector3(-5.8, 0, -4.5),
+        zoneName: "Beneath the Great Tree",
+        text: `Remember, Shimu, that Saturday night when our journey began? We were behind the VC Building, and I held your hands for the very first time, promising that I would never let them go. I remember how happy you were that night, and I wish I could relive that moment a thousand times. It's a memory I'll always cherish.`
+      },
+      {
+        id: 3,
+        title: "Note 4 of 5 • Beside the Pond & Bridge",
+        position: new THREE.Vector3(5.8, 0, -14.5),
+        zoneName: "Pond & Wooden Bridge",
+        text: `You know, Shimu, how much I love being close to you? I feel like I could spend the rest of my life sitting beside you, listening to your voice and gazing into your eyes. I wish I could do that, every single day.`
+      },
+      {
+        id: 4,
+        title: "Note 5 of 5 • By the Gazebo Table",
+        position: new THREE.Vector3(0, 0, -25.5),
+        zoneName: "The Moonlit Gazebo",
+        text: `I know I can't give you everything, but I hope having me in your life makes it a little better.
+
+I hope I can make you laugh when you need it, make your hard days feel a little less heavy, and be someone you can always talk to.
+
+And years from now, I hope you'll look back and know that having me in your life made it a little more beautiful.`
+      }
+    ];
+
+    // ==========================================
+    // 2. SCENE, CAMERA & RENDERER
+    // ==========================================
+    const canvas = document.getElementById('game-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050917);
+    scene.fog = new THREE.FogExp2(0x070d21, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 180);
+    camera.position.set(0, 5.2, 27);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    // ==========================================
+    // 3. LIGHTING & MOON
+    // ==========================================
+    const hemiLight = new THREE.HemisphereLight(0x3b5998, 0x111827, 0.75);
+    scene.add(hemiLight);
+
+    const moonLight = new THREE.DirectionalLight(0xa5c4ff, 1.35);
+    moonLight.position.set(-18, 28, -32);
+    moonLight.castShadow = true;
+    moonLight.shadow.mapSize.width = 1024;
+    moonLight.shadow.mapSize.height = 1024;
+    moonLight.shadow.camera.near = 2;
+    moonLight.shadow.camera.far = 90;
+    const d = 34;
+    moonLight.shadow.camera.left = -d;
+    moonLight.shadow.camera.right = d;
+    moonLight.shadow.camera.top = d;
+    moonLight.shadow.camera.bottom = -d;
+    scene.add(moonLight);
+
+    // Moon Disc in the Sky
+    const moonGeo = new THREE.SphereGeometry(3.2, 24, 24);
+    const moonMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb });
+    const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+    moonMesh.position.set(-24, 30, -56);
+    scene.add(moonMesh);
+
+    // Stars
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 700;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 120;
+      starPos[i * 3 + 1] = 12 + Math.random() * 45;
+      starPos[i * 3 + 2] = -15 - Math.random() * 75;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.25, transparent: true, opacity: 0.8 });
+    scene.add(new THREE.Points(starGeo, starMat));
+
+    // ==========================================
+    // 4. GARDEN TERRAIN, POND, BRIDGE & PATH
+    // ==========================================
+    const groundGeo = new THREE.PlaneGeometry(110, 110, 40, 40);
+    groundGeo.rotateX(-Math.PI / 2);
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0x0d211b,
+      roughness: 0.92,
+      metalness: 0.05
+    });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Pond on the right side around z = -15.5, x = 8.5
+    const pondCenter = new THREE.Vector2(8.8, -15.5);
+    const pondRadius = 4.6;
+    const pondGeo = new THREE.CircleGeometry(pondRadius, 36);
+    pondGeo.rotateX(-Math.PI / 2);
+    const pondMat = new THREE.MeshStandardMaterial({
+      color: 0x0b2942,
+      roughness: 0.15,
+      metalness: 0.75,
+      transparent: true,
+      opacity: 0.9
+    });
+    const pondMesh = new THREE.Mesh(pondGeo, pondMat);
+    pondMesh.position.set(pondCenter.x, 0.03, pondCenter.y);
+    pondMesh.receiveShadow = true;
+    scene.add(pondMesh);
+
+    // Pond Rim Stones
+    const rimStoneMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * Math.PI * 2;
+      const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32 + Math.random() * 0.18, 0), rimStoneMat);
+      stone.position.set(
+        pondCenter.x + Math.cos(angle) * (pondRadius + 0.15),
+        0.08,
+        pondCenter.y + Math.sin(angle) * (pondRadius + 0.15)
+      );
+      stone.scale.y = 0.6;
+      stone.castShadow = true;
+      stone.receiveShadow = true;
+      scene.add(stone);
+    }
+
+    // Winding Stone Path Points
+    const pathPoints = [
+      new THREE.Vector3(0, 0.02, 22),
+      new THREE.Vector3(-2.8, 0.02, 14),
+      new THREE.Vector3(2.8, 0.02, 5.5),
+      new THREE.Vector3(-3.2, 0.02, -4.5),
+      new THREE.Vector3(2.8, 0.02, -14.5),
+      new THREE.Vector3(0, 0.02, -25.5)
+    ];
+
+    const pathStoneGeo = new THREE.CylinderGeometry(0.62, 0.72, 0.06, 7);
+    const pathStoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
+
+    for (let i = 0; i < pathPoints.length - 1; i++) {
+      const start = pathPoints[i];
+      const end = pathPoints[i + 1];
+      const steps = 11;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const pos = new THREE.Vector3().lerpVectors(start, end, t);
+        pos.x += Math.sin(t * Math.PI) * 1.1 * (i % 2 === 0 ? 1 : -1);
+        const stone = new THREE.Mesh(pathStoneGeo, pathStoneMat);
+        stone.position.set(pos.x, 0.02, pos.z);
+        stone.rotation.y = Math.random() * Math.PI;
+        stone.scale.set(0.9 + Math.random() * 0.35, 1, 0.75 + Math.random() * 0.3);
+        stone.receiveShadow = true;
+        scene.add(stone);
+      }
+    }
+
+    // Wooden Bridge near the Pond
+    const bridgeGroup = new THREE.Group();
+    const plankMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 });
+    for (let p = -4; p <= 4; p++) {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 0.34), plankMat);
+      const archY = Math.cos((p / 4.5) * (Math.PI / 2)) * 0.42;
+      plank.position.set(0, archY + 0.1, p * 0.42);
+      plank.rotation.x = -Math.sin((p / 4.5) * (Math.PI / 2)) * 0.16;
+      plank.castShadow = true;
+      plank.receiveShadow = true;
+      bridgeGroup.add(plank);
+    }
+    bridgeGroup.position.set(4.5, 0, -15.5);
+    bridgeGroup.rotation.y = Math.PI / 2.6;
+    scene.add(bridgeGroup);
+
+    // ==========================================
+    // 5. GAZEBO AT THE END OF THE GARDEN
+    // ==========================================
+    const gazeboGroup = new THREE.Group();
+    const gazeboPos = new THREE.Vector3(0, 0, -27.5);
+    gazeboGroup.position.copy(gazeboPos);
+
+    const woodDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.75 });
+    const gazeboFloor = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.0, 0.24, 8), woodDarkMat);
+    gazeboFloor.position.y = 0.12;
+    gazeboFloor.receiveShadow = true;
+    gazeboGroup.add(gazeboFloor);
+
+    const pillarGeo = new THREE.CylinderGeometry(0.11, 0.11, 3.1, 10);
+    for (let i = 0; i < 6; i++) {
+      const angle = (i / 6) * Math.PI * 2;
+      const px = Math.cos(angle) * 3.2;
+      const pz = Math.sin(angle) * 3.2;
+      const pillar = new THREE.Mesh(pillarGeo, woodDarkMat);
+      pillar.position.set(px, 1.65, pz);
+      pillar.castShadow = true;
+      gazeboGroup.add(pillar);
+    }
+
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.2 });
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(4.4, 2.2, 8), roofMat);
+    roof.position.y = 4.25;
+    roof.castShadow = true;
+    gazeboGroup.add(roof);
+
+    // Small Table inside Gazebo
+    const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 16), woodDarkMat);
+    tableTop.position.set(0, 0.95, 1.2);
+    tableTop.castShadow = true;
+    gazeboGroup.add(tableTop);
+
+    const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.75, 10), woodDarkMat);
+    tableLeg.position.set(0, 0.55, 1.2);
+    gazeboGroup.add(tableLeg);
+
+    // Gazebo Warm Light
+    const gazeboLight = new THREE.PointLight(0xffcb6b, 2.2, 12);
+    gazeboLight.position.set(0, 2.7, 0);
+    gazeboGroup.add(gazeboLight);
+
+    scene.add(gazeboGroup);
+
+    // ==========================================
+    // 6. TREES, FLOWERS, BENCH & LANTERNS
+    // ==========================================
+    const animatedFoliage = [];
+    const obstacles = []; // { x, z, radius }
+
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x2d1b10, roughness: 0.9 });
+    const leafColors = [0x14532d, 0x166534, 0x1e3a5f, 0x134e4a];
+
+    function createTree(x, z, scale = 1, colorIdx = 0) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.36 * scale, 2.4 * scale, 8), trunkMat);
+      trunk.position.y = 1.2 * scale;
+      trunk.castShadow = true;
+      tree.add(trunk);
+
+      const foliageMat = new THREE.MeshStandardMaterial({
+        color: leafColors[colorIdx % leafColors.length],
+        roughness: 0.82
+      });
+
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55 * scale, 1), foliageMat);
+      crown.position.y = 3.1 * scale;
+      crown.castShadow = true;
+      tree.add(crown);
+
+      tree.position.set(x, 0, z);
+      scene.add(tree);
+      animatedFoliage.push({ mesh: crown, phase: Math.random() * Math.PI * 2, amp: 0.025 });
+      obstacles.push({ x, z, radius: 0.55 * scale });
+    }
+
+    // Special Great Tree near Note 3 (-5.8, -4.5)
+    createTree(-7.6, -4.5, 1.55, 1);
+
+    // Surrounding Garden Trees
+    const treeCoords = [
+      [-10, 18, 1.2, 0], [9, 17, 1.3, 2], [-12, 9, 1.4, 3], [11, 10, 1.1, 0],
+      [-11, 1, 1.25, 2], [11.5, 1, 1.35, 1], [-12, -11, 1.3, 0], [13.5, -9, 1.15, 3],
+      [-9, -19, 1.4, 2], [9.5, -23, 1.25, 1], [-8.5, -28, 1.35, 3], [8.5, -29, 1.3, 0]
+    ];
+    treeCoords.forEach(([x, z, s, c]) => createTree(x, z, s, c));
+
+    // Wooden Bench near Note 2 (5.2, 5.5)
+    const benchGroup = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.1, 0.65), plankMat);
+    seat.position.y = 0.52;
+    seat.castShadow = true;
+    benchGroup.add(seat);
+
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 0.08), plankMat);
+    backrest.position.set(0, 0.86, -0.28);
+    backrest.rotation.x = -0.14;
+    backrest.castShadow = true;
+    benchGroup.add(backrest);
+
+    for (const lx of [-0.85, 0.85]) {
+      for (const lz of [-0.22, 0.22]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.52, 0.1), woodDarkMat);
+        leg.position.set(lx, 0.26, lz);
+        benchGroup.add(leg);
+      }
+    }
+    benchGroup.position.set(6.5, 0, 5.5);
+    benchGroup.rotation.y = -Math.PI / 2.2;
+    scene.add(benchGroup);
+    obstacles.push({ x: 6.5, z: 5.5, radius: 0.9 });
+
+    // Flower Patches
+    const flowerColors = [0xf472b6, 0xfbbf24, 0x93c5fd, 0xfda4af, 0xc084fc];
+    const flowerGeo = new THREE.SphereGeometry(0.085, 8, 8);
+    const stemMat = new THREE.MeshBasicMaterial({ color: 0x15803d });
+    const stemGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.22, 5);
+
+    function createFlowerCluster(cx, cz, count = 14, spread = 2.2) {
+      for (let i = 0; i < count; i++) {
+        const fx = cx + (Math.random() - 0.5) * spread;
+        const fz = cz + (Math.random() - 0.5) * spread;
+        const flower = new THREE.Group();
+        const stem = new THREE.Mesh(stemGeo, stemMat);
+        stem.position.y = 0.11;
+        flower.add(stem);
+
+        const headMat = new THREE.MeshStandardMaterial({
+          color: flowerColors[Math.floor(Math.random() * flowerColors.length)],
+          emissive: 0x221111,
+          roughness: 0.5
+        });
+        const head = new THREE.Mesh(flowerGeo, headMat);
+        head.position.y = 0.23;
+        flower.add(head);
+
+        flower.position.set(fx, 0, fz);
+        scene.add(flower);
+        animatedFoliage.push({ mesh: flower, phase: Math.random() * Math.PI * 2, amp: 0.04, isFlower: true });
+      }
+    }
+
+    createFlowerCluster(-4.8, 14.5, 22, 3.2);
+    createFlowerCluster(3.5, 11.5, 18, 2.8);
+    createFlowerCluster(-3.8, 2.0, 20, 3.0);
+    createFlowerCluster(2.2, -9.5, 18, 2.6);
+    createFlowerCluster(-4.2, -21.0, 20, 3.2);
+
+    // Lanterns along the path & key spots
+    const lanternLights = [];
+    const lanternFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+    const lanternBulbMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+
+    function createLantern(x, z, withPointLight = true) {
+      const g = new THREE.Group();
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.45, 8), lanternFrameMat);
+      post.position.y = 0.725;
+      post.castShadow = true;
+      g.add(post);
+
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.28), lanternBulbMat);
+      box.position.y = 1.58;
+      g.add(box);
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.18, 4), lanternFrameMat);
+      cap.position.y = 1.83;
+      cap.rotation.y = Math.PI / 4;
+      g.add(cap);
+
+      if (withPointLight) {
+        const light = new THREE.PointLight(0xffbe55, 1.65, 9.5);
+        light.position.set(0, 1.6, 0);
+        g.add(light);
+        lanternLights.push({ light, baseIntensity: 1.65, phase: Math.random() * Math.PI * 2 });
+      }
+
+      g.position.set(x, 0, z);
+      scene.add(g);
+    }
+
+    createLantern(-3.2, 14.8, true);
+    createLantern(2.2, 10.5, false);
+    createLantern(3.8, 5.5, true);
+    createLantern(-4.2, -4.5, true);
+    createLantern(2.2, -13.5, true);
+    createLantern(-2.6, -24.5, true);
+    createLantern(2.6, -24.5, true);
+
+    // ==========================================
+    // 7. FIVE HIDDEN PAPER NOTES IN THE WORLD
+    // ==========================================
+    const paperMarkers = [];
+    const paperGeo = new THREE.BoxGeometry(0.36, 0.02, 0.26);
+    const paperMat = new THREE.MeshStandardMaterial({
+      color: 0xfaf0d7,
+      emissive: 0xfde68a,
+      emissiveIntensity: 0.45,
+      roughness: 0.6
+    });
+    const sparkleRingGeo = new THREE.RingGeometry(0.32, 0.44, 24);
+    sparkleRingGeo.rotateX(-Math.PI / 2);
+
+    NOTES.forEach((note) => {
+      const markerGroup = new THREE.Group();
+      markerGroup.position.set(note.position.x, 0.08, note.position.z);
+
+      const sheet = new THREE.Mesh(paperGeo, paperMat);
+      sheet.position.y = 0.14;
+      sheet.rotation.set(0.12, Math.random() * Math.PI, -0.08);
+      sheet.castShadow = true;
+      markerGroup.add(sheet);
+
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0.65,
+        side: THREE.DoubleSide
+      });
+      const ring = new THREE.Mesh(sparkleRingGeo, ringMat);
+      ring.position.y = 0.01;
+      markerGroup.add(ring);
+
+      scene.add(markerGroup);
+      paperMarkers.push({ note, group: markerGroup, sheet, ring, ringMat });
+    });
+
+    // ==========================================
+    // 8. FIREFLIES & FALLING FLOWER PETALS
+    // ==========================================
+    const fireflyCount = 130;
+    const fireflyGeo = new THREE.BufferGeometry();
+    const fireflyPos = new Float32Array(fireflyCount * 3);
+    const fireflySeeds = [];
+
+    for (let i = 0; i < fireflyCount; i++) {
+      const x = (Math.random() - 0.5) * 34;
+      const y = 0.6 + Math.random() * 4.5;
+      const z = -34 + Math.random() * 60;
+      fireflyPos[i * 3] = x;
+      fireflyPos[i * 3 + 1] = y;
+      fireflyPos[i * 3 + 2] = z;
+      fireflySeeds.push({ baseX: x, baseY: y, baseZ: z, speed: 0.7 + Math.random() * 1.1, phase: Math.random() * Math.PI * 2 });
+    }
+    fireflyGeo.setAttribute('position', new THREE.BufferAttribute(fireflyPos, 3));
+    const fireflyMat = new THREE.PointsMaterial({
+      color: 0xfef08a,
+      size: 0.14,
+      transparent: true,
+      opacity: 0.9
+    });
+    const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
+    scene.add(fireflies);
+
+    // Falling Petals
+    const petalCount = 75;
+    const petalGeo = new THREE.BufferGeometry();
+    const petalPos = new Float32Array(petalCount * 3);
+    const petalSpeeds = [];
+    for (let i = 0; i < petalCount; i++) {
+      petalPos[i * 3] = (Math.random() - 0.5) * 28;
+      petalPos[i * 3 + 1] = Math.random() * 9;
+      petalPos[i * 3 + 2] = -32 + Math.random() * 54;
+      petalSpeeds.push({ fall: 0.35 + Math.random() * 0.45, drift: Math.random() * Math.PI * 2 });
+    }
+    petalGeo.setAttribute('position', new THREE.BufferAttribute(petalPos, 3));
+    const petalMat = new THREE.PointsMaterial({
+      color: 0xf9a8d4,
+      size: 0.12,
+      transparent: true,
+      opacity: 0.8
+    });
+    const petals = new THREE.Points(petalGeo, petalMat);
+    scene.add(petals);
+
+    // ==========================================
+    // 9. PLAYER CHARACTER (SHIMU PLACEHOLDER)
+    // ==========================================
+    const player = new THREE.Group();
+    player.position.set(0, 0, 21.5);
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf3c6a5, roughness: 0.65 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x11131a, roughness: 0.55 });
+    const blouseMat = new THREE.MeshStandardMaterial({ color: 0xfaf3e0, roughness: 0.7 });
+    const skirtMat = new THREE.MeshStandardMaterial({ color: 0x172554, roughness: 0.75 });
+    const sandalMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.8 });
+
+    // Torso (Cream/Ivory Blouse)
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.52, 12), blouseMat);
+    torso.position.y = 1.08;
+    torso.castShadow = true;
+    player.add(torso);
+
+    // Navy Blue Floral Skirt
+    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.52, 16, 1, true), skirtMat);
+    skirt.position.y = 0.65;
+    skirt.castShadow = true;
+    player.add(skirt);
+
+    // Subtle floral accent dots on skirt
+    const dotGeo = new THREE.SphereGeometry(0.025, 6, 6);
+    const dotMat = new THREE.MeshBasicMaterial({ color: 0xf9a8d4 });
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const dot = new THREE.Mesh(dotGeo, dotMat);
+      dot.position.set(Math.cos(a) * 0.28, 0.55 + (i % 2) * 0.14, Math.sin(a) * 0.28);
+      player.add(dot);
+    }
+
+    // Head & Long Wavy Black Hair
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 16), skinMat);
+    head.position.y = 1.52;
+    head.castShadow = true;
+    player.add(head);
+
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.205, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.65), hairMat);
+    hairCap.position.set(0, 1.54, -0.02);
+    player.add(hairCap);
+
+    const hairBack = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.42, 6, 10), hairMat);
+    hairBack.position.set(0, 1.24, -0.14);
+    hairBack.rotation.x = 0.16;
+    hairBack.castShadow = true;
+    player.add(hairBack);
+
+    // Legs & Sandals (animated on walk)
+    const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.45, 8), skinMat);
+    leftLeg.position.set(-0.09, 0.24, 0);
+    player.add(leftLeg);
+
+    const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.45, 8), skinMat);
+    rightLeg.position.set(0.09, 0.24, 0);
+    player.add(rightLeg);
+
+    const leftSandal = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.18), sandalMat);
+    leftSandal.position.set(0, -0.22, 0.03);
+    leftLeg.add(leftSandal);
+
+    const rightSandal = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.18), sandalMat);
+    rightSandal.position.set(0, -0.22, 0.03);
+    rightLeg.add(rightSandal);
+
+    // Arms
+    const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.42, 8), skinMat);
+    leftArm.position.set(-0.22, 1.12, 0);
+    player.add(leftArm);
+
+    const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.42, 8), skinMat);
+    rightArm.position.set(0.22, 1.12, 0);
+    player.add(rightArm);
+
+    scene.add(player);
+
+    // ==========================================
+    // 10. CONTROLS (KEYBOARD + MOBILE JOYSTICK)
+    // ==========================================
+    let journeyStarted = false;
+    let isModalOpen = false;
+    const keys = {};
+    let joyX = 0;
+    let joyY = 0;
+
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const hud = document.getElementById('hud');
+    const mobileControls = document.getElementById('mobile-controls');
+    const beginBtn = document.getElementById('begin-btn');
+    const interactPrompt = document.getElementById('interact-prompt');
+    const promptActionBtn = document.getElementById('prompt-action-btn');
+    const mobileReadBtn = document.getElementById('mobile-read-btn');
+    const paperModal = document.getElementById('paper-modal');
+    const paperTag = document.getElementById('paper-tag');
+    const paperBody = document.getElementById('paper-body');
+    const closePaperBtn = document.getElementById('close-paper-btn');
+    const notesCountEl = document.getElementById('notes-count');
+    const zoneIndicator = document.getElementById('zone-indicator');
+
+    const proposalModal = document.getElementById('proposal-modal');
+    const questionBox = document.getElementById('question-box');
+    const celebrationBox = document.getElementById('celebration-box');
+    const yesBtn = document.getElementById('yes-btn');
+    const noBtn = document.getElementById('no-btn');
+    const keepExploringBtn = document.getElementById('keep-exploring-btn');
+
+    const foundNotes = new Set();
+    let nearbyNote = null;
+    let pendingProposalAfterNote5 = false;
+    let noClicks = 0;
+
+    beginBtn.addEventListener('click', () => {
+      journeyStarted = true;
+      welcomeScreen.classList.add('fade-out');
+      hud.classList.add('active');
+      mobileControls.classList.add('active');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      keys[code] = true;
+
+      if (!journeyStarted || isModalOpen) return;
+      if ((code === 'KeyE' || code === 'Space') && nearbyNote) {
+        e.preventDefault();
+        openNote(nearbyNote);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    promptActionBtn.addEventListener('click', () => {
+      if (nearbyNote && !isModalOpen) openNote(nearbyNote);
+    });
+
+    mobileReadBtn.addEventListener('click', () => {
+      if (nearbyNote && !isModalOpen) openNote(nearbyNote);
+    });
+
+    // Virtual Joystick Logic
+    const joystickZone = document.getElementById('joystick-zone');
+    const joystickKnob = document.getElementById('joystick-knob');
+    let joyPointerId = null;
+    const maxRadius = 38;
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      if (!journeyStarted || isModalOpen) return;
+      joyPointerId = e.pointerId;
+      joystickZone.setPointerCapture(joyPointerId);
+      updateJoystick(e);
+    });
+
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      updateJoystick(e);
+    });
+
+    function releaseJoystick(e) {
+      if (e.pointerId !== joyPointerId) return;
+      joyPointerId = null;
+      joyX = 0;
+      joyY = 0;
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+    }
+
+    joystickZone.addEventListener('pointerup', releaseJoystick);
+    joystickZone.addEventListener('pointercancel', releaseJoystick);
+
+    function updateJoystick(e) {
+      const rect = joystickZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = e.clientX - cx;
+      let dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyX = dx / maxRadius;
+      joyY = dy / maxRadius;
+    }
+
+    // ==========================================
+    // 11. NOTE MODAL & PROPOSAL LOGIC
+    // ==========================================
+    function openNote(note) {
+      isModalOpen = true;
+      keys['KeyW'] = keys['KeyA'] = keys['KeyS'] = keys['KeyD'] = false;
+      keys['ArrowUp'] = keys['ArrowDown'] = keys['ArrowLeft'] = keys['ArrowRight'] = false;
+      joyX = 0;
+      joyY = 0;
+      joystickKnob.style.transform = 'translate(0px, 0px)';
+
+      foundNotes.add(note.id);
+      notesCountEl.textContent = `${foundNotes.size} / ${NOTES.length}`;
+
+      paperTag.textContent = note.title;
+      paperBody.textContent = note.text;
+      paperModal.classList.add('open');
+
+      if (note.id === 4) {
+        pendingProposalAfterNote5 = true;
+      }
+    }
+
+    closePaperBtn.addEventListener('click', () => {
+      paperModal.classList.remove('open');
+      isModalOpen = false;
+
+      if (pendingProposalAfterNote5) {
+        pendingProposalAfterNote5 = false;
+        setTimeout(() => {
+          openProposal();
+        }, 450);
+      }
+    });
+
+    function openProposal() {
+      isModalOpen = true;
+      noClicks = 0;
+      yesBtn.style.fontSize = '1rem';
+      yesBtn.style.padding = '13px 32px';
+      yesBtn.style.transform = 'scale(1)';
+      questionBox.style.display = 'block';
+      celebrationBox.style.display = 'none';
+      proposalModal.classList.add('open');
+    }
+
+    noBtn.addEventListener('click', () => {
+      noClicks += 1;
+      const nextScale = 1 + noClicks * 0.24;
+      const nextPadY = 13 + noClicks * 4;
+      const nextPadX = 32 + noClicks * 10;
+      yesBtn.style.transform = `scale(${Math.min(nextScale, 2.2)})`;
+      yesBtn.style.padding = `${Math.min(nextPadY, 28)}px ${Math.min(nextPadX, 68)}px`;
+    });
+
+    yesBtn.addEventListener('click', () => {
+      questionBox.style.display = 'none';
+      celebrationBox.style.display = 'block';
+    });
+
+    keepExploringBtn.addEventListener('click', () => {
+      proposalModal.classList.remove('open');
+      isModalOpen = false;
+    });
+
+    // ==========================================
+    // 12. MOVEMENT & COLLISION HELPERS
+    // ==========================================
+    function canMoveTo(nx, nz) {
+      // Keep inside garden bounds
+      if (Math.abs(nx) > 15.5 || nz < -30.5 || nz > 25.5) return false;
+
+      // Avoid deep pond center
+      const distPond = Math.hypot(nx - pondCenter.x, nz - pondCenter.y);
+      if (distPond < pondRadius - 0.55) return false;
+
+      // Avoid tree trunks & bench
+      for (const obs of obstacles) {
+        if (Math.hypot(nx - obs.x, nz - obs.z) < obs.radius + 0.35) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    // ==========================================
+    // 13. MAIN ANIMATION LOOP
+    // ==========================================
+    const clock = new THREE.Clock();
+    const camDesiredPos = new THREE.Vector3();
+    const camLookTarget = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // Gentle wind sway on trees & flowers
+      for (const item of animatedFoliage) {
+        if (item.isFlower) {
+          item.mesh.rotation.z = Math.sin(elapsed * 2.1 + item.phase) * item.amp;
+        } else {
+          item.mesh.rotation.z = Math.sin(elapsed * 1.1 + item.phase) * item.amp;
+        }
+      }
+
+      // Subtle lantern flicker
+      for (const l of lanternLights) {
+        l.light.intensity = l.baseIntensity + Math.sin(elapsed * 4.2 + l.phase) * 0.14;
+      }
+
+      // Fireflies drift & glow
+      const fAttr = fireflyGeo.attributes.position;
+      for (let i = 0; i < fireflyCount; i++) {
+        const s = fireflySeeds[i];
+        fAttr.array[i * 3] = s.baseX + Math.sin(elapsed * s.speed + s.phase) * 0.85;
+        fAttr.array[i * 3 + 1] = s.baseY + Math.cos(elapsed * s.speed * 1.2 + s.phase) * 0.45;
+        fAttr.array[i * 3 + 2] = s.baseZ + Math.sin(elapsed * s.speed * 0.9 + s.phase) * 0.85;
+      }
+      fAttr.needsUpdate = true;
+      fireflyMat.opacity = 0.65 + Math.sin(elapsed * 3.0) * 0.25;
+
+      // Falling petals
+      const pAttr = petalGeo.attributes.position;
+      for (let i = 0; i < petalCount; i++) {
+        pAttr.array[i * 3 + 1] -= petalSpeeds[i].fall * dt;
+        pAttr.array[i * 3] += Math.sin(elapsed * 1.5 + petalSpeeds[i].drift) * 0.008;
+        if (pAttr.array[i * 3 + 1] < 0.05) {
+          pAttr.array[i * 3 + 1] = 8.5;
+        }
+      }
+      pAttr.needsUpdate = true;
+
+      // Floating paper markers
+      for (const pm of paperMarkers) {
+        pm.sheet.position.y = 0.14 + Math.sin(elapsed * 2.5 + pm.note.id) * 0.04;
+        pm.sheet.rotation.y += dt * 0.45;
+        const pulse = 1 + Math.sin(elapsed * 3.5 + pm.note.id) * 0.12;
+        pm.ring.scale.set(pulse, pulse, 1);
+      }
+
+      // Player Movement (Only when journey started & no modal open)
+      let moveX = joyX;
+      let moveZ = joyY;
+
+      if (journeyStarted && !isModalOpen) {
+        if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+      }
+
+      const len = Math.hypot(moveX, moveZ);
+      let isMoving = false;
+      if (len > 0.08) {
+        isMoving = true;
+        const normX = moveX / Math.max(len, 1);
+        const normZ = moveZ / Math.max(len, 1);
+        const speed = 4.6 * Math.min(len, 1);
+
+        const nextX = player.position.x + normX * speed * dt;
+        const nextZ = player.position.z + normZ * speed * dt;
+
+        if (canMoveTo(nextX, player.position.z)) player.position.x = nextX;
+        if (canMoveTo(player.position.x, nextZ)) player.position.z = nextZ;
+
+        const targetAngle = Math.atan2(normX, normZ);
+        let diff = targetAngle - player.rotation.y;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        player.rotation.y += diff * Math.min(1, dt * 11);
+      }
+
+      // Walking & Hair/Skirt Natural Sway
+      if (isMoving) {
+        const walkCycle = elapsed * 10;
+        leftLeg.rotation.x = Math.sin(walkCycle) * 0.52;
+        rightLeg.rotation.x = -Math.sin(walkCycle) * 0.52;
+        leftArm.rotation.x = -Math.sin(walkCycle) * 0.35;
+        rightArm.rotation.x = Math.sin(walkCycle) * 0.35;
+        player.position.y = Math.abs(Math.cos(walkCycle)) * 0.04;
+        hairBack.rotation.x = 0.28 + Math.abs(Math.sin(walkCycle)) * 0.1;
+      } else {
+        leftLeg.rotation.x *= 0.85;
+        rightLeg.rotation.x *= 0.85;
+        leftArm.rotation.x *= 0.85;
+        rightArm.rotation.x *= 0.85;
+        player.position.y *= 0.85;
+        hairBack.rotation.x = 0.16 + Math.sin(elapsed * 2.0) * 0.03;
+      }
+
+      // Check proximity to the 5 notes
+      nearbyNote = null;
+      let closestZone = "Garden Path";
+      let closestDist = 999;
+
+      for (const n of NOTES) {
+        const d = Math.hypot(player.position.x - n.position.x, player.position.z - n.position.z);
+        if (d < closestDist) {
+          closestDist = d;
+          closestZone = n.zoneName;
+        }
+        if (d < 2.25) {
+          nearbyNote = n;
+        }
+      }
+
+      if (player.position.z > 17) zoneIndicator.textContent = "Garden Entrance";
+      else if (player.position.z < -23.5) zoneIndicator.textContent = "The Moonlit Gazebo";
+      else zoneIndicator.textContent = closestZone;
+
+      if (nearbyNote && journeyStarted && !isModalOpen) {
+        interactPrompt.classList.add('visible');
+        mobileReadBtn.classList.add('ready');
+      } else {
+        interactPrompt.classList.remove('visible');
+        mobileReadBtn.classList.remove('ready');
+      }
+
+      // Camera Follow
+      if (!journeyStarted) {
+        // Gentle scenic pan on Welcome Screen
+        camera.position.x = Math.sin(elapsed * 0.22) * 4.5;
+        camera.position.y = 4.6 + Math.cos(elapsed * 0.3) * 0.4;
+        camera.position.z = 24;
+        camera.lookAt(0, 1.4, 8);
+      } else {
+        camDesiredPos.set(player.position.x * 0.72, player.position.y + 4.8, player.position.z + 6.4);
+        camera.position.lerp(camDesiredPos, 1 - Math.exp(-5.5 * dt));
+        camLookTarget.set(player.position.x * 0.85, player.position.y + 1.25, player.position.z - 2.2);
+        camera.lookAt(camLookTarget);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
